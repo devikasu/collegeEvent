@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduEvents — College Event Registration</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0e1a;--surface:#111827;--surface2:#1a2235;
+    --border:rgba(255,255,255,0.07);--border-hover:rgba(255,255,255,0.15);
+    --accent:#6c63ff;--accent2:#00d4aa;--accent3:#ff6584;
+    --text:#f0f4ff;--muted:#8892a4;--muted2:#5a6478;
+    --success:#00d4aa;--warning:#ffd166;--danger:#ff6584;
+    --radius:12px;--radius-lg:20px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;min-height:100vh;}
+
+  /* NAV */
+  nav{position:sticky;top:0;z-index:100;background:rgba(10,14,26,0.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:64px;}
+  .nav-logo{font-family:'Playfair Display',serif;font-size:22px;background:linear-gradient(135deg,#6c63ff,#00d4aa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .nav-links{display:flex;gap:4px;}
+  .nav-btn{background:none;border:none;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:14px;padding:8px 18px;border-radius:8px;cursor:pointer;transition:all 0.2s;}
+  .nav-btn:hover{background:var(--surface2);color:var(--text);}
+  .nav-btn.active{background:var(--surface2);color:var(--accent);}
+  .api-status{font-size:12px;padding:5px 12px;border-radius:100px;border:1px solid;}
+  .api-status.ok{color:var(--success);border-color:rgba(0,212,170,0.3);background:rgba(0,212,170,0.08);}
+  .api-status.err{color:var(--danger);border-color:rgba(255,101,132,0.3);background:rgba(255,101,132,0.08);}
+
+  /* PAGES */
+  .page{display:none;}.page.active{display:block;}
+
+  /* HOME */
+  .hero{padding:80px 40px 50px;max-width:1100px;margin:0 auto;}
+  .hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(108,99,255,0.12);border:1px solid rgba(108,99,255,0.3);color:#a89fff;font-size:13px;font-weight:500;padding:6px 16px;border-radius:100px;margin-bottom:28px;letter-spacing:0.04em;}
+  .hero-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+  h1.hero-title{font-family:'Playfair Display',serif;font-size:clamp(38px,5vw,64px);line-height:1.12;font-weight:700;margin-bottom:20px;background:linear-gradient(160deg,#f0f4ff 30%,#8892a4 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .hero-sub{font-size:17px;color:var(--muted);line-height:1.7;max-width:560px;margin-bottom:40px;}
+  .hero-actions{display:flex;gap:12px;flex-wrap:wrap;}
+  .btn-primary{background:var(--accent);color:#fff;border:none;padding:13px 28px;border-radius:var(--radius);font-family:'DM Sans',sans-serif;font-size:15px;font-weight:500;cursor:pointer;transition:all 0.2s;}
+  .btn-primary:hover{background:#7b74ff;transform:translateY(-1px);}
+  .btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border);padding:13px 28px;border-radius:var(--radius);font-family:'DM Sans',sans-serif;font-size:15px;font-weight:500;cursor:pointer;transition:all 0.2s;}
+  .btn-secondary:hover{border-color:var(--border-hover);}
+
+  /* STATS BAR */
+  .stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;max-width:1100px;margin:0 40px 60px;}
+  .stat-item{background:var(--surface);padding:28px 24px;text-align:center;}
+  .stat-num{font-family:'Playfair Display',serif;font-size:36px;font-weight:700;line-height:1;}
+  .stat-label{font-size:13px;color:var(--muted);margin-top:6px;letter-spacing:0.03em;}
+
+  /* EVENTS GRID */
+  .section{max-width:1100px;margin:0 auto;padding:0 40px 60px;}
+  .section-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:28px;}
+  h2.section-title{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;}
+  .events-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;}
+  .event-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;transition:all 0.25s;cursor:pointer;position:relative;overflow:hidden;}
+  .event-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+  .event-card.purple::before{background:linear-gradient(90deg,#6c63ff,#a89fff);}
+  .event-card.teal::before{background:linear-gradient(90deg,#00d4aa,#7fffd4);}
+  .event-card.coral::before{background:linear-gradient(90deg,#ff6584,#ffb199);}
+  .event-card.gold::before{background:linear-gradient(90deg,#ffd166,#ffb800);}
+  .event-card.blue::before{background:linear-gradient(90deg,#4fc3f7,#0288d1);}
+  .event-card.green::before{background:linear-gradient(90deg,#81c784,#388e3c);}
+  .event-card:hover{border-color:var(--border-hover);transform:translateY(-3px);}
+  .event-tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;padding:4px 12px;border-radius:100px;margin-bottom:14px;}
+  .tag-purple{background:rgba(108,99,255,0.15);color:#a89fff;}
+  .tag-teal{background:rgba(0,212,170,0.12);color:#00d4aa;}
+  .tag-coral{background:rgba(255,101,132,0.12);color:#ff8fab;}
+  .tag-gold{background:rgba(255,209,102,0.12);color:#ffd166;}
+  .tag-blue{background:rgba(79,195,247,0.12);color:#4fc3f7;}
+  .tag-green{background:rgba(129,199,132,0.12);color:#81c784;}
+  .event-name{font-size:18px;font-weight:600;margin-bottom:8px;}
+  .event-meta{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:13px;}
+  .event-meta span{display:flex;align-items:center;gap:7px;}
+  .event-footer{display:flex;align-items:center;justify-content:space-between;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);}
+  .seats-bar{flex:1;height:4px;background:rgba(255,255,255,0.08);border-radius:2px;margin:0 12px;}
+  .seats-fill{height:100%;border-radius:2px;background:var(--accent2);}
+  .seats-text{font-size:12px;color:var(--muted);white-space:nowrap;}
+  .register-chip{background:rgba(108,99,255,0.15);color:var(--accent);border:1px solid rgba(108,99,255,0.25);border-radius:100px;padding:6px 16px;font-size:13px;font-weight:500;cursor:pointer;transition:all 0.2s;}
+  .register-chip:hover{background:var(--accent);color:#fff;}
+
+  /* REGISTRATION PAGE */
+  .reg-layout{max-width:820px;margin:0 auto;padding:50px 40px;display:grid;grid-template-columns:1fr 320px;gap:36px;align-items:start;}
+  .reg-form-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:36px;}
+  .form-title{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;margin-bottom:6px;}
+  .form-subtitle{color:var(--muted);font-size:14px;margin-bottom:32px;}
+  .form-group{margin-bottom:20px;}
+  .form-group label{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:8px;letter-spacing:0.04em;}
+  .form-control{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 16px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;transition:border-color 0.2s;outline:none;}
+  .form-control:focus{border-color:var(--accent);}
+  .form-control.error{border-color:var(--danger);}
+  select.form-control option{background:var(--surface);}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .field-error{color:var(--danger);font-size:12px;margin-top:5px;display:none;}
+  .field-error.show{display:block;}
+  .submit-btn{width:100%;background:var(--accent);color:#fff;border:none;padding:15px;border-radius:var(--radius);font-family:'DM Sans',sans-serif;font-size:16px;font-weight:600;cursor:pointer;transition:all 0.2s;margin-top:8px;}
+  .submit-btn:hover{background:#7b74ff;}
+  .submit-btn:disabled{opacity:0.5;cursor:not-allowed;}
+
+  /* SIDEBAR */
+  .reg-sidebar{display:flex;flex-direction:column;gap:16px;}
+  .event-preview-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;display:none;}
+  .event-preview-card.show{display:block;}
+  .ep-label{font-size:11px;font-weight:600;letter-spacing:0.1em;color:var(--muted);text-transform:uppercase;margin-bottom:12px;}
+  .ep-name{font-size:20px;font-weight:600;margin-bottom:10px;}
+  .ep-row{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px;margin-bottom:6px;}
+  .info-card{background:rgba(108,99,255,0.06);border:1px solid rgba(108,99,255,0.2);border-radius:var(--radius);padding:18px;}
+  .info-card-title{font-size:13px;font-weight:600;color:var(--accent);margin-bottom:8px;}
+  .info-card-text{font-size:13px;color:var(--muted);line-height:1.7;}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:24px;right:24px;z-index:999;background:var(--surface2);border:1px solid;border-radius:var(--radius);padding:16px 20px;display:flex;align-items:center;gap:12px;transform:translateY(100px);opacity:0;transition:all 0.35s;box-shadow:0 8px 32px rgba(0,0,0,0.4);min-width:280px;}
+  .toast.show{transform:translateY(0);opacity:1;}
+  .toast.success{border-color:rgba(0,212,170,0.4);}
+  .toast.error{border-color:rgba(255,101,132,0.4);}
+  .toast-icon{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+  .toast.success .toast-icon{background:rgba(0,212,170,0.15);}
+  .toast.error .toast-icon{background:rgba(255,101,132,0.15);}
+  .toast-title{font-weight:600;font-size:14px;}
+  .toast-body{font-size:13px;color:var(--muted);}
+
+  /* DASHBOARD */
+  .dash-layout{max-width:1100px;margin:0 auto;padding:40px;}
+  .dash-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px;}
+  .dash-title{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;}
+  .dash-actions{display:flex;gap:10px;align-items:center;}
+  .search-wrap{position:relative;}
+  .search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;}
+  .search-input{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 16px 10px 38px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;width:240px;outline:none;transition:border-color 0.2s;}
+  .search-input:focus{border-color:var(--accent);}
+  .filter-select{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;cursor:pointer;}
+
+  /* METRICS */
+  .metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:32px;}
+  .metric-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 22px;}
+  .metric-label{font-size:12px;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:10px;}
+  .metric-value{font-family:'Playfair Display',serif;font-size:32px;font-weight:700;}
+  .metric-change{font-size:12px;margin-top:6px;color:var(--muted);}
+  .change-up{color:var(--success);}
+
+  /* TABLE */
+  .table-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;}
+  .table-toolbar{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--border);}
+  .table-title{font-weight:600;font-size:15px;}
+  .table-count{font-size:13px;color:var(--muted);}
+  table{width:100%;border-collapse:collapse;}
+  thead{background:var(--bg);}
+  th{padding:12px 20px;text-align:left;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted2);border-bottom:1px solid var(--border);}
+  td{padding:14px 20px;font-size:14px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:rgba(255,255,255,0.02);}
+  .td-name{font-weight:500;}
+  .td-email{color:var(--muted);font-size:13px;}
+  .event-pill{display:inline-block;padding:4px 12px;border-radius:100px;font-size:12px;font-weight:500;}
+  .pill-purple{background:rgba(108,99,255,0.12);color:#a89fff;}
+  .pill-teal{background:rgba(0,212,170,0.10);color:#00d4aa;}
+  .pill-coral{background:rgba(255,101,132,0.10);color:#ff8fab;}
+  .pill-gold{background:rgba(255,209,102,0.10);color:#ffd166;}
+  .pill-blue{background:rgba(79,195,247,0.10);color:#4fc3f7;}
+  .pill-green{background:rgba(129,199,132,0.10);color:#81c784;}
+  .actions-cell{display:flex;gap:6px;}
+  .tbl-btn{background:none;border:1px solid var(--border);border-radius:7px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;transition:all 0.15s;font-family:'DM Sans',sans-serif;}
+  .tbl-btn-edit{color:var(--accent);}
+  .tbl-btn-edit:hover{background:rgba(108,99,255,0.12);border-color:var(--accent);}
+  .tbl-btn-del{color:var(--danger);}
+  .tbl-btn-del:hover{background:rgba(255,101,132,0.12);border-color:var(--danger);}
+  .loading-row td{text-align:center;color:var(--muted);padding:40px;}
+  .empty-state{text-align:center;padding:60px 20px;color:var(--muted);}
+  .empty-state-icon{font-size:48px;margin-bottom:16px;}
+
+  /* SQL PANEL */
+  .sql-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;margin-top:24px;}
+  .sql-panel-title{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:0.05em;text-transform:uppercase;margin-bottom:12px;}
+  .sql-log{font-family:monospace;font-size:12px;color:#81c784;background:var(--bg);border-radius:8px;padding:16px;max-height:160px;overflow-y:auto;line-height:1.6;}
+
+  /* MODAL */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.2s;}
+  .modal-overlay.show{opacity:1;pointer-events:all;}
+  .modal{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px;width:480px;transform:scale(0.95);transition:transform 0.2s;}
+  .modal-overlay.show .modal{transform:scale(1);}
+  .modal-title{font-size:20px;font-weight:600;margin-bottom:20px;}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:24px;}
+  .btn-danger{background:var(--danger);color:#fff;border:none;padding:10px 22px;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;}
+  .btn-cancel{background:none;border:1px solid var(--border);color:var(--muted);padding:10px 22px;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer;}
+
+  @media(max-width:768px){
+    nav{padding:0 16px;}
+    .hero{padding:40px 16px;}
+    .stats-bar{grid-template-columns:repeat(2,1fr);margin:0 16px 40px;}
+    .section{padding:0 16px 40px;}
+    .reg-layout{grid-template-columns:1fr;padding:24px 16px;}
+    .form-row{grid-template-columns:1fr;}
+    .metric-grid{grid-template-columns:repeat(2,1fr);}
+    .dash-layout{padding:24px 16px;}
+    .dash-header{flex-direction:column;align-items:flex-start;gap:16px;}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">EduEvents</div>
+  <div class="nav-links">
+    <button class="nav-btn active" onclick="showPage('home')">Home</button>
+    <button class="nav-btn" onclick="showPage('register')">Register</button>
+    <button class="nav-btn" onclick="showPage('admin')">Dashboard</button>
+  </div>
+  <div class="api-status ok" id="api-status">● API Connected</div>
+</nav>
+
+<!-- ===== HOME ===== -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <div class="hero-badge"><div class="hero-dot"></div>2025–26 Academic Season</div>
+    <h1 class="hero-title">College Events,<br>Seamlessly Managed</h1>
+    <p class="hero-sub">Register for workshops, fests, and competitions in seconds. Powered by Python Flask + SQLite.</p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="showPage('register')">Register Now →</button>
+      <button class="btn-secondary" onclick="showPage('admin')">View Dashboard</button>
+    </div>
+  </div>
+  <div class="stats-bar">
+    <div class="stat-item"><div class="stat-num" id="stat-total">—</div><div class="stat-label">Registrations</div></div>
+    <div class="stat-item"><div class="stat-num" id="stat-events">6</div><div class="stat-label">Active Events</div></div>
+    <div class="stat-item"><div class="stat-num" id="stat-depts">—</div><div class="stat-label">Departments</div></div>
+    <div class="stat-item"><div class="stat-num" id="stat-seats">—</div><div class="stat-label">Seats Filled</div></div>
+  </div>
+  <div class="section">
+    <div class="section-header">
+      <h2 class="section-title">Upcoming Events</h2>
+      <span style="color:var(--muted);font-size:13px;" id="event-count-label">Loading…</span>
+    </div>
+    <div class="events-grid" id="events-grid">
+      <div style="color:var(--muted);padding:40px 0;">Loading events from database…</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== REGISTER ===== -->
+<div class="page" id="page-register">
+  <div class="reg-layout">
+    <div class="reg-form-card">
+      <div class="form-title">Event Registration</div>
+      <div class="form-subtitle">Your details are stored securely in SQLite via Flask.</div>
+
+      <div class="form-group">
+        <label>SELECT EVENT *</label>
+        <select class="form-control" id="reg-event" onchange="updateEventPreview()">
+          <option value="">— Choose an event —</option>
+        </select>
+        <div class="field-error" id="err-event">Please select an event.</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>FULL NAME *</label>
+          <input class="form-control" id="reg-name" type="text" placeholder="Arjun Mehta">
+          <div class="field-error" id="err-name">Name required (min 2 chars).</div>
+        </div>
+        <div class="form-group">
+          <label>PHONE *</label>
+          <input class="form-control" id="reg-phone" type="tel" placeholder="9876543210">
+          <div class="field-error" id="err-phone">10-digit phone required.</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>EMAIL *</label>
+        <input class="form-control" id="reg-email" type="email" placeholder="you@college.edu">
+        <div class="field-error" id="err-email">Valid email required.</div>
+      </div>
+      <div class="form-group">
+        <label>DEPARTMENT *</label>
+        <select class="form-control" id="reg-dept">
+          <option value="">— Select department —</option>
+          <option>Computer Science</option>
+          <option>Electronics & Communication</option>
+          <option>Mechanical Engineering</option>
+          <option>Civil Engineering</option>
+          <option>Electrical Engineering</option>
+          <option>Information Technology</option>
+          <option>Business Administration</option>
+          <option>Arts & Humanities</option>
+        </select>
+        <div class="field-error" id="err-dept">Please select a department.</div>
+      </div>
+      <button class="submit-btn" id="submit-btn" onclick="submitRegistration()">Submit Registration</button>
+    </div>
+
+    <div class="reg-sidebar">
+      <div class="event-preview-card" id="event-preview">
+        <div class="ep-label">Selected Event</div>
+        <div class="ep-name" id="ep-name">—</div>
+        <div class="ep-row">📅 <span id="ep-date">—</span></div>
+        <div class="ep-row">📍 <span id="ep-venue">—</span></div>
+        <div class="ep-row">💺 <span id="ep-seats">—</span></div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-title">Tech Stack</div>
+        <div class="info-card-text">
+          <b style="color:var(--text)">Backend:</b> Python Flask<br>
+          <b style="color:var(--text)">Database:</b> SQLite (SQL)<br>
+          <b style="color:var(--text)">API:</b> REST (JSON)<br><br>
+          All CRUD operations run real SQL queries — INSERT, SELECT, UPDATE, DELETE — through Flask routes.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ADMIN ===== -->
+<div class="page" id="page-admin">
+  <div class="dash-layout">
+    <div class="dash-header">
+      <div class="dash-title">Admin Dashboard</div>
+      <div class="dash-actions">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input class="search-input" id="search-box" placeholder="Search…" oninput="loadRegistrations()">
+        </div>
+        <select class="filter-select" id="filter-event" onchange="loadRegistrations()">
+          <option value="">All Events</option>
+        </select>
+        <select class="filter-select" id="filter-dept" onchange="loadRegistrations()">
+          <option value="">All Departments</option>
+          <option>Computer Science</option>
+          <option>Electronics & Communication</option>
+          <option>Mechanical Engineering</option>
+          <option>Civil Engineering</option>
+          <option>Electrical Engineering</option>
+          <option>Information Technology</option>
+          <option>Business Administration</option>
+          <option>Arts & Humanities</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="metric-label">Total Registrations</div>
+        <div class="metric-value" id="m-total">—</div>
+        <div class="metric-change change-up" id="m-today">↑ — today</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Departments</div>
+        <div class="metric-value" id="m-depts">—</div>
+        <div class="metric-change">unique departments</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Most Popular</div>
+        <div class="metric-value" style="font-size:18px;margin-top:6px;" id="m-popular">—</div>
+        <div class="metric-change">top event</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Seats Filled</div>
+        <div class="metric-value" id="m-seats">—</div>
+        <div class="metric-change">across all events</div>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-toolbar">
+        <span class="table-title">Participant Records</span>
+        <span class="table-count" id="table-count">—</span>
+      </div>
+      <div id="table-container">
+        <div class="empty-state"><div class="empty-state-icon">⏳</div><div>Loading from database…</div></div>
+      </div>
+    </div>
+
+    <!-- Live SQL Log -->
+    <div class="sql-panel">
+      <div class="sql-panel-title">Live SQL Log</div>
+      <div class="sql-log" id="sql-log">-- Waiting for queries...</div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-icon" id="toast-icon">✓</div>
+  <div><div class="toast-title" id="toast-title">Done</div><div class="toast-body" id="toast-body"></div></div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-title">Edit Participant</div>
+    <div class="form-group"><label>FULL NAME</label><input class="form-control" id="edit-name" type="text"></div>
+    <div class="form-group"><label>EMAIL</label><input class="form-control" id="edit-email" type="email"></div>
+    <div class="form-group"><label>PHONE</label><input class="form-control" id="edit-phone" type="tel"></div>
+    <div class="form-group">
+      <label>DEPARTMENT</label>
+      <select class="form-control" id="edit-dept">
+        <option>Computer Science</option><option>Electronics & Communication</option>
+        <option>Mechanical Engineering</option><option>Civil Engineering</option>
+        <option>Electrical Engineering</option><option>Information Technology</option>
+        <option>Business Administration</option><option>Arts & Humanities</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('edit-modal')">Cancel</button>
+      <button class="btn-primary" onclick="saveEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="modal-overlay" id="del-modal">
+  <div class="modal">
+    <div class="modal-title">Confirm Deletion</div>
+    <p style="color:var(--muted);line-height:1.6;">Are you sure you want to delete this participant? This runs a SQL <code style="color:#81c784">DELETE</code> query and cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('del-modal')">Cancel</button>
+      <button class="btn-danger" onclick="confirmDelete()">Delete Record</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://127.0.0.1:5000/api';
+let allEvents = [];
+let editingId = null;
+let deletingId = null;
+
+// ── SQL LOG ──
+function logSQL(sql) {
+  const log = document.getElementById('sql-log');
+  if (!log) return;
+  const ts = new Date().toLocaleTimeString();
+  log.textContent = `[${ts}] ${sql}\n` + log.textContent;
+}
+
+// ── API HELPERS ──
+async function apiFetch(path, options = {}) {
+  try {
+    const res = await fetch(API + path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options
+    });
+    const data = await res.json();
+    return { ok: res.ok, status: res.status, data };
+  } catch (e) {
+    document.getElementById('api-status').className = 'api-status err';
+    document.getElementById('api-status').textContent = '● API Offline';
+    return { ok: false, data: { error: 'Cannot reach Flask server' } };
+  }
+}
+
+// ── INIT ──
+async function init() {
+  await loadEvents();
+  await loadStats();
+  checkApiStatus();
+}
+
+async function checkApiStatus() {
+  const r = await apiFetch('/stats');
+  const el = document.getElementById('api-status');
+  if (r.ok) { el.className='api-status ok'; el.textContent='● API Connected'; }
+  else       { el.className='api-status err'; el.textContent='● API Offline'; }
+}
+
+// ── EVENTS ──
+async function loadEvents() {
+  logSQL('SELECT e.*, COUNT(r.id) AS filled FROM events e LEFT JOIN registrations r ON r.event_id=e.id GROUP BY e.id ORDER BY e.event_date;');
+  const r = await apiFetch('/events');
+  if (!r.ok) return;
+  allEvents = r.data;
+  buildEventsGrid(allEvents);
+  populateEventDropdowns(allEvents);
+  document.getElementById('event-count-label').textContent = `${allEvents.length} events available`;
+}
+
+function buildEventsGrid(events) {
+  const colorTagMap = { purple:'tag-purple', teal:'tag-teal', coral:'tag-coral', gold:'tag-gold', blue:'tag-blue', green:'tag-green' };
+  const grid = document.getElementById('events-grid');
+  grid.innerHTML = events.map(e => {
+    const pct = Math.round((e.filled / e.total_seats) * 100);
+    const tag = colorTagMap[e.color] || 'tag-purple';
+    return `
+    <div class="event-card ${e.color}" onclick="quickRegister(${e.id})">
+      <span class="event-tag ${tag}">${e.type}</span>
+      <div class="event-name">${e.name}</div>
+      <div class="event-meta">
+        <span>📅 ${e.event_date}</span>
+        <span>📍 ${e.venue}</span>
+      </div>
+      <div class="event-footer">
+        <span class="seats-text">${e.filled}/${e.total_seats}</span>
+        <div class="seats-bar"><div class="seats-fill" style="width:${pct}%"></div></div>
+        <div class="register-chip">Register</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function populateEventDropdowns(events) {
+  const opts = events.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+  document.getElementById('reg-event').innerHTML = '<option value="">— Choose an event —</option>' + opts;
+  document.getElementById('filter-event').innerHTML = '<option value="">All Events</option>' + opts;
+}
+
+function quickRegister(id) {
+  document.getElementById('reg-event').value = id;
+  updateEventPreview();
+  showPage('register');
+}
+
+// ── STATS ──
+async function loadStats() {
+  logSQL('SELECT COUNT(*) total, COUNT(DISTINCT department) depts FROM registrations; -- plus aggregate queries');
+  const r = await apiFetch('/stats');
+  if (!r.ok) return;
+  const s = r.data;
+  document.getElementById('stat-total').textContent  = s.total_registrations;
+  document.getElementById('stat-depts').textContent  = s.unique_departments;
+  document.getElementById('stat-seats').textContent  = s.seats_filled_pct + '%';
+  document.getElementById('m-total').textContent     = s.total_registrations;
+  document.getElementById('m-depts').textContent     = s.unique_departments;
+  document.getElementById('m-popular').textContent   = s.top_event;
+  document.getElementById('m-seats').textContent     = s.seats_filled_pct + '%';
+  document.getElementById('m-today').textContent     = `↑ ${s.today_registrations} today`;
+}
+
+// ── EVENT PREVIEW (registration page) ──
+function updateEventPreview() {
+  const id = document.getElementById('reg-event').value;
+  const preview = document.getElementById('event-preview');
+  if (!id) { preview.classList.remove('show'); return; }
+  const e = allEvents.find(x => x.id == id);
+  if (e) {
+    preview.classList.add('show');
+    document.getElementById('ep-name').textContent = e.name;
+    document.getElementById('ep-date').textContent = e.event_date;
+    document.getElementById('ep-venue').textContent = e.venue;
+    document.getElementById('ep-seats').textContent = `${e.available} seats available`;
+  }
+}
+
+// ── FORM VALIDATION ──
+function validateField(inputId, condition, errId) {
+  const el = document.getElementById(inputId);
+  const err = document.getElementById(errId);
+  if (!condition) { el.classList.add('error'); err.classList.add('show'); return false; }
+  el.classList.remove('error'); err.classList.remove('show'); return true;
+}
+
+// ── REGISTRATION SUBMIT ──
+async function submitRegistration() {
+  const event_id   = document.getElementById('reg-event').value;
+  const name       = document.getElementById('reg-name').value.trim();
+  const phone      = document.getElementById('reg-phone').value.trim().replace(/\s/g,'');
+  const email      = document.getElementById('reg-email').value.trim();
+  const department = document.getElementById('reg-dept').value;
+
+  const v1 = validateField('reg-event',  event_id,                                                 'err-event');
+  const v2 = validateField('reg-name',   name.length >= 2,                                         'err-name');
+  const v3 = validateField('reg-phone',  /^\d{10}$/.test(phone),                                   'err-phone');
+  const v4 = validateField('reg-email',  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),                'err-email');
+  const v5 = validateField('reg-dept',   department,                                                'err-dept');
+  if (!v1||!v2||!v3||!v4||!v5) return;
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = 'Submitting…';
+
+  logSQL(`INSERT INTO registrations (name, email, phone, department, event_id, registration_date) VALUES ('${name}', '${email}', '${phone}', '${department}', ${event_id}, date('now'));`);
+
+  const r = await apiFetch('/registrations', {
+    method: 'POST',
+    body: JSON.stringify({ name, email, phone, department, event_id: parseInt(event_id) })
+  });
+
+  btn.disabled = false; btn.textContent = 'Submit Registration';
+
+  if (r.ok) {
+    ['reg-event','reg-name','reg-phone','reg-email','reg-dept'].forEach(id => {
+      const el = document.getElementById(id);
+      el.tagName === 'SELECT' ? el.value = '' : (el.value = '');
+    });
+    document.getElementById('event-preview').classList.remove('show');
+    showToast('success', 'Registration Successful!', `${name} registered for ${r.data.event_name}.`);
+    await loadEvents(); await loadStats();
+  } else {
+    const errs = r.data.errors || {};
+    if (errs.email)    { document.getElementById('reg-email').classList.add('error'); document.getElementById('err-email').textContent = errs.email; document.getElementById('err-email').classList.add('show'); }
+    if (errs.event_id) { document.getElementById('err-event').textContent = errs.event_id; document.getElementById('err-event').classList.add('show'); }
+    showToast('error', 'Registration Failed', Object.values(errs)[0] || 'Please check your details.');
+  }
+}
+
+// ── DASHBOARD TABLE ──
+async function loadRegistrations() {
+  const search = document.getElementById('search-box').value;
+  const event  = document.getElementById('filter-event').value;
+  const dept   = document.getElementById('filter-dept').value;
+
+  let qs = new URLSearchParams();
+  if (search) qs.set('search', search);
+  if (event)  qs.set('event_id', event);
+  if (dept)   qs.set('dept', dept);
+
+  const sqlWhere = [];
+  if (search) sqlWhere.push(`(name LIKE '%${search}%' OR email LIKE '%${search}%')`);
+  if (event)  sqlWhere.push(`event_id = ${event}`);
+  if (dept)   sqlWhere.push(`department = '${dept}'`);
+  logSQL(`SELECT r.*, e.name AS event_name FROM registrations r JOIN events e ON e.id=r.event_id${sqlWhere.length?' WHERE '+sqlWhere.join(' AND '):''} ORDER BY r.id DESC;`);
+
+  const r = await apiFetch('/registrations?' + qs.toString());
+  if (!r.ok) return;
+
+  const regs = r.data;
+  document.getElementById('table-count').textContent = `${regs.length} record${regs.length!==1?'s':''}`;
+
+  if (!regs.length) {
+    document.getElementById('table-container').innerHTML = `<div class="empty-state"><div class="empty-state-icon">🔍</div><div>No records match your filters.</div></div>`;
+    return;
+  }
+
+  const pillClass = { purple:'pill-purple', teal:'pill-teal', coral:'pill-coral', gold:'pill-gold', blue:'pill-blue', green:'pill-green' };
+  const rows = regs.map(reg => `
+    <tr>
+      <td><div class="td-name">${reg.name}</div><div class="td-email">${reg.email}</div></td>
+      <td>${reg.phone}</td>
+      <td>${reg.department}</td>
+      <td><span class="event-pill ${pillClass[reg.event_color]||'pill-purple'}">${reg.event_name}</span></td>
+      <td>${reg.registration_date}</td>
+      <td><div class="actions-cell">
+        <button class="tbl-btn tbl-btn-edit" onclick="openEdit(${reg.id},'${reg.name}','${reg.email}','${reg.phone}','${reg.department}')">Edit</button>
+        <button class="tbl-btn tbl-btn-del" onclick="openDelete(${reg.id})">Delete</button>
+      </div></td>
+    </tr>`).join('');
+
+  document.getElementById('table-container').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Participant</th><th>Phone</th><th>Department</th>
+        <th>Event</th><th>Date</th><th>Actions</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+// ── EDIT ──
+function openEdit(id, name, email, phone, dept) {
+  editingId = id;
+  document.getElementById('edit-name').value  = name;
+  document.getElementById('edit-email').value = email;
+  document.getElementById('edit-phone').value = phone;
+  document.getElementById('edit-dept').value  = dept;
+  document.getElementById('edit-modal').classList.add('show');
+}
+async function saveEdit() {
+  const name  = document.getElementById('edit-name').value.trim();
+  const email = document.getElementById('edit-email').value.trim();
+  const phone = document.getElementById('edit-phone').value.trim().replace(/\s/g,'');
+  const dept  = document.getElementById('edit-dept').value;
+
+  logSQL(`UPDATE registrations SET name='${name}', email='${email}', phone='${phone}', department='${dept}' WHERE id=${editingId};`);
+  const r = await apiFetch(`/registrations/${editingId}`, {
+    method: 'PUT',
+    body: JSON.stringify({ name, email, phone, department: dept })
+  });
+
+  closeModal('edit-modal');
+  if (r.ok) {
+    showToast('success', 'Record Updated', `${name}'s details saved.`);
+    await loadRegistrations(); await loadStats();
+  } else {
+    showToast('error', 'Update Failed', Object.values(r.data.errors||{})[0]||'Error');
+  }
+}
+
+// ── DELETE ──
+function openDelete(id) {
+  deletingId = id;
+  document.getElementById('del-modal').classList.add('show');
+}
+async function confirmDelete() {
+  logSQL(`DELETE FROM registrations WHERE id=${deletingId};`);
+  const r = await apiFetch(`/registrations/${deletingId}`, { method: 'DELETE' });
+  closeModal('del-modal');
+  if (r.ok) {
+    showToast('success', 'Deleted', 'Participant record removed from database.');
+    await loadRegistrations(); await loadStats(); await loadEvents();
+  } else {
+    showToast('error', 'Delete Failed', r.data.error || 'Error');
+  }
+}
+
+// ── MODAL ──
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+// ── TOAST ──
+function showToast(type, title, body) {
+  const t  = document.getElementById('toast');
+  const ic = document.getElementById('toast-icon');
+  document.getElementById('toast-title').textContent = title;
+  document.getElementById('toast-body').textContent  = body;
+  t.className = `toast ${type} show`;
+  ic.textContent = type === 'success' ? '✓' : '✕';
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+// ── NAVIGATION ──
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-btn')[['home','register','admin'].indexOf(page)].classList.add('active');
+  if (page === 'admin') { loadRegistrations(); loadStats(); }
+}
+
+window.onload = init;
+</script>
+</body>
+</html>
